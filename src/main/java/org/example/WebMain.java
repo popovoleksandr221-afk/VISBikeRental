@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -253,9 +254,16 @@ public final class WebMain {
         out.append("<section><h2>").append(admin ? "Všechny rezervace" : "Moje rezervace")
                 .append("</h2><table><tr><th>ID</th><th>Termín</th><th>Stav</th><th>Celkem</th><th></th></tr>");
         for (Booking booking : new BookingService(connection.createBookingDao(), user).getVisibleBookings()) {
+            String status = booking.getStatus() == null ? "" : booking.getStatus().toLowerCase(Locale.ROOT);
+            String color = switch (status) {
+                case "confirmed", "completed" -> "ok";
+                case "cancelled", "canceled" -> "bad";
+                case "pending" -> "wait";
+                default -> "";
+            };
             out.append("<tr><td>#").append(booking.getId()).append("</td><td>")
                     .append(h(booking.getStartDate())).append(" – ").append(h(booking.getEndDate()))
-                    .append("</td><td>").append(h(booking.getStatus()))
+                    .append("</td><td><span class=").append(color).append(">").append(h(status)).append("</span>")
                     .append("</td><td>").append(h(booking.getTotalPrice())).append("</td><td>");
             if (admin && "pending".equalsIgnoreCase(booking.getStatus())) out.append(
                     "<form method=post action=/confirm><input type=hidden name=id value=")

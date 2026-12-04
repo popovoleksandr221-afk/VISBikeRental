@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -130,7 +131,7 @@ public class BookingSQLDao implements IBookingDao {
                     statement.setInt(1, booking.getUserId());
                     statement.setDate(2, java.sql.Date.valueOf(booking.getStartDate()));
                     statement.setDate(3, java.sql.Date.valueOf(booking.getEndDate()));
-                    statement.setString(4, booking.getStatus());
+                    statement.setString(4, booking.getStatus().toLowerCase(Locale.ROOT));
                     statement.setBigDecimal(5, booking.getTotalPrice());
                     statement.setTimestamp(6, Timestamp.valueOf(LocalDateTime.now()));
                     statement.executeUpdate();
@@ -161,7 +162,7 @@ public class BookingSQLDao implements IBookingDao {
 
     @Override
     public boolean confirmPending(int id) {
-        String sql = "UPDATE bookings SET status = 'confirmed' WHERE id = ? AND status = 'pending'";
+        String sql = "UPDATE bookings SET status = 'confirmed' WHERE id = ? AND LOWER(status) = 'pending'";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             boolean confirmed = statement.executeUpdate() == 1;
