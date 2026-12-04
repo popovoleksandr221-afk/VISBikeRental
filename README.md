@@ -1,4 +1,4 @@
-# Půjčovna kol – terminálová aplikace
+# Půjčovna kol – terminálová a webová aplikace
 
 ## Datové zdroje
 
@@ -26,4 +26,11 @@ Pokud používáte jinou kopii databáze, ze které je ještě třeba odstranit 
 Košík je pouze v paměti aplikace. Odeslání vytvoří rezervaci se stavem `pending`;
 administrátor ji může potvrdit a změnit stav na `confirmed`. Skutečná platební brána
 není součástí projektu.
+
+## Jednoduché webové rozhraní
+
+S JDK 26 spusťte `org.example.WebMain` z kořene projektu a otevřete
+`http://127.0.0.1:8080`. Web používá stejné MySQL, textový soubor hesel a Java služby
+jako konzole. Nepotřebuje npm ani žádný webový framework. Port lze změnit pomocí
+`-Dweb.port=8081`.
 
