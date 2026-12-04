@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -222,9 +223,26 @@ public final class WebMain {
 
     private static String home(SQLConnection connection, User user, Session session) {
         boolean admin = "ADMIN".equalsIgnoreCase(user.getRole());
+        List<Booking> bookings = new BookingService(connection.createBookingDao(), user).getVisibleBookings();
         StringBuilder out = new StringBuilder("<p>Přihlášen: ").append(h(user.getName()))
                 .append(" (" + h(user.getRole()) + ") <form method=post action=/logout>"
                         + "<button>Odhlásit se</button></form></p>");
+        if (admin) {
+            out.append("<section><h2>Rezervace ke schválení</h2>");
+            int pending = 0;
+            for (Booking booking : bookings) if ("pending".equalsIgnoreCase(booking.getStatus())) {
+                pending++;
+                out.append("<div>#").append(booking.getId()).append(" — ")
+                        .append(h(booking.getUserName() == null
+                                ? "Uživatel #" + booking.getUserId() : booking.getUserName())).append(" — ")
+                        .append(h(booking.getStartDate())).append(" až ").append(h(booking.getEndDate()))
+                        .append(" — ").append(h(booking.getTotalPrice()))
+                        .append(" <form method=post action=/confirm><input type=hidden name=id value=")
+                        .append(booking.getId()).append("><button>Potvrdit v databázi</button></form></div>");
+            }
+            if (pending == 0) out.append("<p class=muted>Žádné rezervace nečekají na potvrzení.</p>");
+            out.append("</section>");
+        }
         out.append("<section><h2>Vybavení</h2><table><tr><th>Název</th><th>Cena/den</th><th>Stav</th><th></th></tr>");
         for (Equipment item : connection.createEquipmentDao().getAll()) {
             out.append("<tr><td>").append(h(item.getName())).append("</td><td>")
@@ -252,8 +270,8 @@ public final class WebMain {
                     .append("<button>Spočítat cenu</button></form></section>");
         }
         out.append("<section><h2>").append(admin ? "Všechny rezervace" : "Moje rezervace")
-                .append("</h2><table><tr><th>ID</th><th>Termín</th><th>Stav</th><th>Celkem</th><th></th></tr>");
-        for (Booking booking : new BookingService(connection.createBookingDao(), user).getVisibleBookings()) {
+                .append("</h2><table><tr><th>ID</th><th>Termín</th><th>Stav</th><th>Celkem</th></tr>");
+        for (Booking booking : bookings) {
             String status = booking.getStatus() == null ? "" : booking.getStatus().toLowerCase(Locale.ROOT);
             String color = switch (status) {
                 case "confirmed", "completed" -> "ok";
@@ -264,11 +282,8 @@ public final class WebMain {
             out.append("<tr><td>#").append(booking.getId()).append("</td><td>")
                     .append(h(booking.getStartDate())).append(" – ").append(h(booking.getEndDate()))
                     .append("</td><td><span class=").append(color).append(">").append(h(status)).append("</span>")
-                    .append("</td><td>").append(h(booking.getTotalPrice())).append("</td><td>");
-            if (admin && "pending".equalsIgnoreCase(booking.getStatus())) out.append(
-                    "<form method=post action=/confirm><input type=hidden name=id value=")
-                    .append(booking.getId()).append("><button>Potvrdit</button></form>");
-            out.append("</td></tr><tr><td colspan=5 class=muted>");
+                    .append("</td><td>").append(h(booking.getTotalPrice()))
+                    .append("</td></tr><tr><td colspan=4 class=muted>");
             if (admin) out.append(h(booking.getUserName())).append(": ");
             for (BookingItem item : booking.getItems()) out.append(h(item.getEquipmentName()))
                     .append(" × ").append(item.getQuantity()).append("; ");
